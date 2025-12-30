@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ingredox</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+* { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+body { margin:0; height:100vh; background-position:center; background-size:cover; background-repeat:no-repeat; background-image:url("https://www.hdwallpapers.in/download/geometry_gradient_blue_and_light_orange_shapes_hd_abstract-HD.jpg"); display:flex; justify-content:center; align-items:center; }
+
+.app { width:760px; height:560px; background:rgba(255,255,255,0.5); backdrop-filter:blur(14px); border-radius:24px; box-shadow:0 40px 90px rgba(0,0,0,0.18); display:flex; flex-direction:column; overflow:hidden; }
+.header { padding:20px 24px; display:flex; align-items:center; gap:14px; border-bottom:1px solid #e5e7eb; }
+.logo { width:44px; height:44px; border-radius:50%; background-color:#0E5D5E; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; }
+.title { font-size:18px; font-weight:600; }
+.subtitle { font-size:13px; color:#6b7280; }
+
+.chat { flex:1; padding:20px 24px; overflow-y:auto; display:flex; flex-direction:column; gap:14px; background:rgba(255,255,255,0); }
+.msg { max-width:70%; padding:14px 16px; border-radius:18px; font-size:14px; line-height:1.5; animation:fadeIn 0.25s ease; }
+.user { align-self:flex-end; background-color:#0E5D5E; color:white; border-bottom-right-radius:6px; }
+.ai { align-self:flex-start; background:#ffffff; color:#111827; border-bottom-left-radius:6px; }
+.typing { font-style:italic; color:#6b7280; }
+
+.input-area { padding:16px; border-top:1px solid #e5e7eb; display:flex; gap:12px; }
+textarea { flex:1; height:44px; resize:none; border-radius:44px; border:1px solid #ffffff; padding:12px 14px; font-size:14px; outline:none; }
+textarea:focus { border-color:#0E5D5E; }
+button { width:52px; border-radius:14px; border:none; background-color:#0E5D5E; color:white; font-size:18px; cursor:pointer; transition:0.2s; }
+button:hover { transform:scale(1.1); }
+
+.footer { text-align:center; font-size:12px; color:#9ca3af; padding-bottom:10px; }
+
+@keyframes fadeIn { from {opacity:0; transform:translateY(6px);} to {opacity:1; transform:translateY(0);} }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">AI</div>
+    <div>
+      <div class="title">Ingredex</div>
+      <div class="subtitle">AI-native food understanding</div>
+    </div>
+  </div>
+
+  <div id="chat" class="chat">
+    <div class="msg ai">
+      Paste food ingredients and I’ll explain what matters, trade-offs, and uncertainty.
+    </div>
+  </div>
+
+  <div class="input-area">
+    <textarea id="ingredients" placeholder="Example: Refined wheat flour, Palm oil, Salt, Flavour enhancers"></textarea>
+    <button onclick="analyze()"><i class="fa-solid fa-paper-plane"></i></button>
+  </div>
+
+  <div class="footer" style="color:white;">Prototype • AI-Native Experience</div>
+</div>
+
+<script>
+let API_KEY = "";
+
+async function analyze() {
+
+  if (!API_KEY) {
+    API_KEY = prompt("Enter your OpenAI API key");
+    if (!API_KEY) return;
+  }
+
+  const inputEl = document.getElementById("ingredients");
+  const chat = document.getElementById("chat");
+  const text = inputEl.value.trim();
+  if (!text) return;
+
+  const userMsg = document.createElement("div");
+  userMsg.className = "msg user";
+  userMsg.innerText = text;
+  chat.appendChild(userMsg);
+  inputEl.value = "";
+
+  const typing = document.createElement("div");
+  typing.className = "msg ai typing";
+  typing.innerText = "Thinking just a sec…";
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + API_KEY
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{
+          role: "user",
+          content: `
+You are an AI consumer health co-pilot.
+Explain ingredients clearly for a normal user.
+
+Rules:
+- Explain why they matter
+- Mention trade-offs
+- Be honest about uncertainty
+- No symbols, no lists
+- 1 line explanations
+- 2–3 line overall interpretation
+- Single connected narrative
+
+Ingredients:
+${text}`
+        }],
+        temperature: 0.4
+      })
+    });
+
+    const data = await res.json();
+    typing.remove();
+
+    const aiMsg = document.createElement("div");
+    aiMsg.className = "msg ai";
+    aiMsg.innerText = data.choices?.[0]?.message?.content || "No response";
+    chat.appendChild(aiMsg);
+    chat.scrollTop = chat.scrollHeight;
+
+  } catch (err) {
+    typing.remove();
+    const aiMsg = document.createElement("div");
+    aiMsg.className = "msg ai";
+    aiMsg.innerText = "Error calling OpenAI API. Check your API key.";
+    chat.appendChild(aiMsg);
+  }
+}
+</script>
+</body>
+</html>
